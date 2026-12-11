@@ -121,7 +121,11 @@ public class ChatFadeOverlay extends Overlay
 		String typedText = getTypedText(chatboxHidden);
 		List<FadingMessage> messages = plugin.getMessages();
 
-		if (messages.isEmpty() && typedText == null && !chatInputEnabled())
+		// Your own name is a standing marker, not a reaction to typing, so it keeps the
+		// overlay alive on its own — the chatbox shows your name whether or not you are
+		// saying anything, and this option exists to mirror that (#45).
+		if (messages.isEmpty() && typedText == null && !chatInputEnabled()
+			&& !config.showOwnName())
 		{
 			return null;
 		}
@@ -140,7 +144,8 @@ public class ChatFadeOverlay extends Overlay
 		// read more like the chatbox it stands in for (#36).
 		int lineSpacing = config.lineSpacing();
 
-		boolean hasTypingLine = (keyRemapping && chatInputEnabled()) || typedText != null;
+		boolean hasTypingLine = (keyRemapping && chatInputEnabled()) || typedText != null
+			|| config.showOwnName();
 
 		// Anchored mode hands positioning to RuneLite: the graphics context is already
 		// translated to our box, so everything is drawn relative to (0, 0) and the size is
@@ -261,25 +266,49 @@ public class ChatFadeOverlay extends Overlay
 		{
 			graphics.setComposite(originalComposite);
 
-			int caretWidth = fm.stringWidth("> ");
-			int textX = baseX + caretWidth;
 			int inputY = anchored
 				? (typingFirst ? baseY : y)
 				: calculateTypingInputY(lineHeight) + config.yOffset();
 
-			// Blinking caret
-			boolean showCaret = System.currentTimeMillis() % 1000 < 500;
-			if (showCaret)
+			// Your own name stands in for the caret when it is turned on: the chatbox shows
+			// one or the other, never both, and the name already marks the line as yours.
+			String ownName = config.showOwnName() ? plugin.ownName() : null;
+			int prefixWidth;
+
+			if (ownName != null)
 			{
-				graphics.setColor(Color.BLACK);
-				graphics.drawString(">", baseX + SHADOW_OFFSET, inputY + SHADOW_OFFSET);
-				graphics.setColor(Color.WHITE);
-				graphics.drawString(">", baseX, inputY);
+				int x = baseX;
+
+				java.awt.image.BufferedImage accountIcon = plugin.ownAccountIcon();
+				if (accountIcon != null)
+				{
+					int drawn = drawIcon(graphics, accountIcon, x, inputY, fm, Integer.MAX_VALUE);
+					x += Math.max(0, drawn);
+				}
+
+				x += drawPart(graphics, fm, ownName, x, inputY, config.usernameColor(), 1.0f);
+				prefixWidth = x - baseX;
 			}
+			else
+			{
+				prefixWidth = fm.stringWidth("> ");
+
+				// Blinking caret
+				boolean showCaret = System.currentTimeMillis() % 1000 < 500;
+				if (showCaret)
+				{
+					graphics.setColor(Color.BLACK);
+					graphics.drawString(">", baseX + SHADOW_OFFSET, inputY + SHADOW_OFFSET);
+					graphics.setColor(Color.WHITE);
+					graphics.drawString(">", baseX, inputY);
+				}
+			}
+
+			int textX = baseX + prefixWidth;
 
 			// Truncate message text if needed
 			String raw = typedText != null ? typedText : "";
-			int inputWidth = config.maxMessageWidth() - caretWidth;
+			int inputWidth = config.maxMessageWidth() - prefixWidth;
 			String inputDisplay = fm.stringWidth(raw) > inputWidth ? truncate(raw, fm, inputWidth) : raw;
 
 			// Shadow
@@ -444,7 +473,8 @@ public class ChatFadeOverlay extends Overlay
 		}
 
 		String senderName = msg.getSenderName();
-		if (senderName != null)
+		if (senderName != null && ChatFadePlugin.showsSenderPrefix(msg.getType(), senderName,
+			msg.getText()))
 		{
 			boolean isNpcMessage = ChatFadePlugin.isNpcSpeech(msg.getType());
 			Color nameColor = isNpcMessage && config.colorizeNpcNames() ? config.npcNameColor()

@@ -46,6 +46,8 @@
 - **Fixed-mode auto-expand for input prompts** — The chatbox was not brought back for prompts that take typed input. The decision now consults `MESLAYERMODE`, a client variable, rather than hunting for a widget: bank search, fairy ring search and the "enter amount" prompts all reopen the chatbox. Deliberately not consulted by the dialogue hide gate, where it would hide the overlay for a chatbox that cannot return
 - **Fixed-mode auto-expand circularity** — The check consulted `Widget.isHidden()`, which walks the parent chain. The chatbox frame Fixed Mode hides is in that chain, so a dialogue read as hidden *because* the chatbox was hidden, and the chatbox was never put back. Resolved to each widget's own flag, except for the chatbox's own components, which are always self-visible and would otherwise match forever
 - **Missing auto-expand interfaces** — `MESSAGEBOX`, `OBJECTBOX_DOUBLE`, `MESSAGEBOX_TITLED` and `MESSAGEBOX_URL` were absent, so click-to-continue boxes left the chatbox away. The list mixed two sets of interface-id constants with identical numbers and different names, which is what hid the gaps; it is now uniformly `gameval.InterfaceID`
+- **Your own name on the typing line** — Optional, off by default: your character name and account-type badge stand where the `>` caret normally blinks, the way the chatbox shows them. The name is a standing marker rather than a reaction to typing, so it holds the overlay open on its own. The badge comes from the account type through `IconID`, resolved by the same mod-icon lookup that already draws rank badges on other players (#45)
+- **Trade requests naming the player twice** — The game supplies the sender separately *and* names them inside its own sentence, so a trade request rendered as "Tanver: Tanver wishes to trade with you." A game-authored message whose text already opens with the sender's name no longer gets the prefix. Restricted to text the game wrote, and matched on a whole word: a player really can type their own name, and a sender called "Danky" must not be stripped from a sentence about "Dankye" (#46)
 - **Emoji taking the message with them** — The Emoji plugin replaces what the player typed with an `<img=N>` tag, and that rewrite reaches the overlay twice: through the chatbox rebuild and through the per-tick node refresh. Both adopted it unconditionally. When the icon was not going to be drawn — chat icons off, so there is no resolver at all, or the icon not registered yet — the tag was stripped and the rewrite was simply the message with a piece missing: "Nice :)" arrived as "Nice", and an emoji on its own arrived as nothing, leaving a bare "Name:" with the only copy of the text discarded. The typed text is now kept instead, and the icon replaces it the moment it can be drawn. Refused only when the rewrite is the old text minus the dropped icon, which is what keeps the Chat Filter plugin working: censoring replaces characters rather than removing them, so it is not contained in the old text and is still adopted (#47)
 - **Numbers missing from broadcasts** — The companion to the quest-name bug. The game also ships numeric values as templates, with a format on the reference: `<int_0=17000000>Nefarious has reached <int_0:spacer> XP in Sailing.` Only `<str_*>` was expanded, so every such number was stripped as markup — XP milestones arrived with no XP, and clan drop broadcasts with neither quantity nor price, which also stopped `LootBroadcast` recognising them as drops at all, so they never got a value tier. Both prefixes now expand, and `spacer` groups the digits as the chatbox does. Read strictly left to right, because a name is reused: a drop broadcast sets `int_0` to the quantity, uses it, then sets the same name to the price, so collecting the definitions up front gives both references the second number (#44)
 - **Watched word colouring** — Matched words are painted in their own colour inside the message. Unlike every other highlight this one overrides the colour the game chose, because most game-authored lines arrive coloured end to end and deferring to them meant the colour almost never showed. Item highlighting still wins where the two want the same characters: the region it coloured is clipped out of each watched range first, so `Valuable drop:` can go pink while the item keeps its value tier. A drop below the lowest threshold claims nothing, since there is no colour there to protect (#37)
@@ -79,11 +81,6 @@ it can be mutation-tested — there is no Mockito in this project.
   `WidgetClosed` (which carries `getGroupId()`, `getModalMode()`, `isUnload()`), or walking the
   parent chain while ignoring the chatbox frame's own flag. Confirm which widget actually
   latches with an INFO probe before choosing. Mitigated by the option defaulting to off (#40)
-- **Username in front of trade requests** — The overlay prefixes `senderName + ": "` to any
-  message carrying a name, but the game supplies the name separately for `TRADEREQ` and its own
-  chatbox composes `X wishes to trade with you.`, so the overlay renders
-  `X: wishes to trade with you.` Confirm against the reporter's screenshot before coding (#46)
-
 ### Second, and not holding the release
 
 - **GIM custom colour has no effect** — Blocked on one answer: does turning off *Preserve
@@ -91,10 +88,6 @@ it can be mutation-tested — there is no Mockito in this project.
   correct, so the likely cause is the game's own colour markup on GIM lines winning. If so the
   decision is the one already settled for watched words — whether a custom per-type colour
   should override a colour the game chose (#41)
-- **Own RSN and account icon on the typing line** — The typing line already shows the RSN; the
-  account-type icon is what is missing. The same `modIcons` lookup already resolves ironman
-  icons for other players (#45)
-
 ### Not planned
 
 - **Built-in enter-to-chat** — Asks for the flashing `>` to be hidden and Enter to toggle

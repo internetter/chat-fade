@@ -6,7 +6,7 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 
 - Floating text overlay that fades out after a configurable duration
 - Works when the chatbox is collapsed (or always, if preferred)
-- **Typing input overlay** — see what you're typing with a blinking `>` cursor when the chatbox is collapsed
+- **Typing input overlay** — see what you're typing with a blinking `>` cursor when the chatbox is collapsed, or optionally your own name and account icon in its place, the way the chatbox shows them
 - **Command response display** — `!task`, `!kc`, and other commands show their actual response instead of raw command text
 - Per-message-type color coding (game, public, private, clan, friends chat, etc.)
 - **Username colorization** — player names render in a separate configurable color for easier readability
@@ -76,6 +76,7 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 | Watched Words | Comma-separated words to watch for | — |
 | Watched Regex | One regular expression per line | — |
 | Watched Names | One regular expression per line, matched against the sender | — |
+| Show Your Name | Show your character name and account icon instead of the `>` caret | Off |
 | Colour Watched Words | Colour the matched words inside the message | On |
 | Watched Word Colour | Colour applied to matched words | #FF69B4 |
 | Filtered Words | Comma-separated words to filter | — |

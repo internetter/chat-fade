@@ -513,13 +513,26 @@ public interface ChatFadeConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "showOwnName",
+		name = "Show Your Name",
+		description = "Put your character name, and your account type icon, in front of what you "
+			+ "are typing, the way the chatbox does. Replaces the blinking caret.",
+		position = 33,
+		section = behaviorSection
+	)
+	default boolean showOwnName()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "respectChatFilter",
 		name = "Respect Chat Filter Plugin",
 		description = "Hide messages from the overlay that were blocked by RuneLite's Chat Filter plugin. "
 			+ "This relies on that plugin reporting a block while the chatbox is being redrawn, which "
 			+ "does not always happen when the chatbox is collapsed — use the Message Filter section "
 			+ "below for filtering that does not depend on it.",
-		position = 33,
+		position = 34,
 		section = behaviorSection
 	)
 	default boolean respectChatFilter()
@@ -532,7 +545,7 @@ public interface ChatFadeConfig extends Config
 		name = "Ignored Messages",
 		description = "Comma-separated text fragments. Any message containing one of these will not fade in. "
 			+ "Matching ignores colour tags and is case-insensitive.",
-		position = 34,
+		position = 35,
 		section = behaviorSection
 	)
 	default String ignoredMessages()
@@ -545,7 +558,7 @@ public interface ChatFadeConfig extends Config
 		name = "Ignored Regex",
 		description = "One regular expression per line. Any message matching one will not fade in. "
 			+ "Use this instead of Ignored Messages when the text contains a comma.",
-		position = 35,
+		position = 36,
 		section = behaviorSection
 	)
 	default String ignoredRegex()
@@ -558,7 +571,7 @@ public interface ChatFadeConfig extends Config
 		name = "Show PM Direction",
 		description = "Prefix private messages with From/To, matching the in-game chatbox, "
 			+ "so incoming and outgoing messages can be told apart",
-		position = 36,
+		position = 37,
 		section = behaviorSection
 	)
 	default boolean showPmDirection()
@@ -572,7 +585,7 @@ public interface ChatFadeConfig extends Config
 		description = "Colour the typing line by the channel the message will be sent to, so a "
 			+ "clan message looks like clan chat before you send it. Uses the same colours the "
 			+ "overlay already uses for each channel.",
-		position = 37,
+		position = 38,
 		section = behaviorSection
 	)
 	default boolean colorTypingByChannel()
@@ -585,7 +598,7 @@ public interface ChatFadeConfig extends Config
 		name = "Collapse Duplicate Game Messages",
 		description = "Show a repeated game message once with a \"(3)\" counter instead of a new "
 			+ "line each time it fires",
-		position = 38,
+		position = 39,
 		section = behaviorSection
 	)
 	default boolean collapseGameMessages()
@@ -598,7 +611,7 @@ public interface ChatFadeConfig extends Config
 		name = "Collapse Duplicate Player Messages",
 		description = "Show a player repeating themselves once with a \"(3)\" counter instead of a "
 			+ "new line each time",
-		position = 39,
+		position = 40,
 		section = behaviorSection
 	)
 	default boolean collapsePlayerMessages()
@@ -612,7 +625,7 @@ public interface ChatFadeConfig extends Config
 		description = "Hide the overlay while something is using the chat area — NPC and quest "
 			+ "dialogue, a 'how many?' prompt, the fairy ring or spellbook search. The overlay "
 			+ "otherwise draws over them, since from its point of view the chatbox is away.",
-		position = 40,
+		position = 41,
 		section = behaviorSection
 	)
 	default boolean hideWhenDialogOpen()
