@@ -540,13 +540,21 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	/** Matches the numeric skill-id prefix on level-up messages, after any tags or spacing. */
 	/**
 	 * A broadcast's named value, either defining it or using it:
-	 * {@code <str_quest_name_0=The Lost Tribe>}, {@code <int_0=309257>}, {@code <int_0:spacer>}.
+	 * {@code <str_quest_name_0=The Lost Tribe>}, {@code <int_0=309257>}, {@code <int_0:spacer>},
+	 * {@code <long_0=25835113>}.
+	 *
+	 * <p>Matched by shape rather than by a list of known prefixes. A template name always
+	 * contains an underscore and the game's markup tags never do — {@code col}, {@code img},
+	 * {@code shad}, {@code u}, {@code br}, {@code colHIGHLIGHT} — so the underscore is what
+	 * tells them apart. Listing prefixes instead meant each new one arrived as its own bug:
+	 * {@code int_} as missing XP and drop values (#44), then {@code long_} as a loot key
+	 * broadcast reading "( coins)" (#54).
 	 *
 	 * <p>Group 1 is the name, group 2 the value when this is a definition, and group 3 the
 	 * format when a reference asks for one.
 	 */
 	private static final Pattern TEMPLATE =
-		Pattern.compile("<((?:str|int)_\\w+)(?:=([^>]*)|:(\\w+))?>");
+		Pattern.compile("<([a-z]+_\\w+)(?:=([^>]*)|:(\\w+))?>");
 
 	private static final Pattern SKILL_ID_PREFIX =
 		Pattern.compile("^((?:<[^>]+>|\\s)*)\\d+\\|");
@@ -637,8 +645,9 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 *
 	 * <p>Both halves look like ordinary markup, so stripping tags took the value with them:
 	 * quest completions arrived without the quest (#32), XP milestones without the XP (#44),
-	 * and clan drop broadcasts without the quantity or the price — which also stopped
-	 * {@link LootBroadcast} recognising them as drops at all, so they lost their value tier.
+	 * clan drop broadcasts without the quantity or the price — which also stopped
+	 * {@link LootBroadcast} recognising them as drops at all, so they lost their value tier —
+	 * and loot key totals as a bare "( coins)" (#54).
 	 *
 	 * <p>Read strictly left to right, because a name gets reused: a drop broadcast sets
 	 * {@code int_0} to the quantity, uses it, then sets that same name to the price. Collecting
@@ -646,7 +655,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 */
 	static String expandStringTemplates(String message)
 	{
-		if (message == null || (!message.contains("<str_") && !message.contains("<int_")))
+		if (message == null || message.indexOf('_') < 0)
 		{
 			return message;
 		}

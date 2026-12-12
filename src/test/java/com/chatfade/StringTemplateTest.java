@@ -246,4 +246,54 @@ public class StringTemplateTest
 
 		assertEquals(ChatFadePlugin.toDisplayText(expanded), rendered(raw));
 	}
+
+	// --- #54: a third prefix, long_, from a loot key broadcast ---
+	//
+	// Captured raw, from the reporter's client log.
+
+	@Test
+	public void keepsTheTotalInALootKeyBroadcast()
+	{
+		assertEquals("swiftieluv has defeated dough boy 96 and received (25,835,113 coins)"
+				+ " worth of loot!",
+			expand("<long_0=25835113>swiftieluv has defeated dough boy 96 and received"
+				+ " (<long_0:spacer> coins) worth of loot!"));
+	}
+
+	@Test
+	public void theIntVariantOfTheSameBroadcastStillWorks()
+	{
+		// The same event sends an int_ form too, which is why only some of these broke.
+		assertEquals("swiftieluv has opened a loot key worth 25,835,113 coins!",
+			expand("<int_0=25835113>swiftieluv has opened a loot key worth <int_0:spacer> coins!"));
+	}
+
+	@Test
+	public void withoutTheFixTheTotalWasAnEmptyBracket()
+	{
+		// Pins what the bug looked like: "( coins)" with nothing in it.
+		assertEquals("received ( coins) worth of loot!",
+			ChatFadePlugin.toDisplayText("received (<long_0:spacer> coins) worth of loot!"));
+	}
+
+	@Test
+	public void anyTemplatePrefixExpands()
+	{
+		// Matched by shape, so a prefix nobody has seen yet still works rather than arriving
+		// as the next bug report.
+		assertEquals("value 1,234", expand("<huge_0=1234>value <huge_0:spacer>"));
+		assertEquals("value 1234", expand("<num_7=1234>value <num_7>"));
+	}
+
+	@Test
+	public void markupTagsHaveNoUnderscoreAndAreLeftAlone()
+	{
+		// The underscore is what separates a template name from real markup, so every tag the
+		// game actually uses must survive untouched.
+		for (String tag : new String[]{"<col=ff0000>", "<colHIGHLIGHT>", "<img=29>", "<shad=0>",
+			"<u=1>", "<br>", "<lt>", "<gt>"})
+		{
+			assertEquals(tag + "text_with_underscore", expand(tag + "text_with_underscore"));
+		}
+	}
 }
