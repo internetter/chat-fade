@@ -1,9 +1,11 @@
 # Chat Fade - TODO
 
 ## Completed
+- **Fault guards (#40)** — Event handlers and the overlay's drawing run behind a guard that logs and carries on. Hardening, not a fix: RuneLite already isolates both paths, so this only adds `Error` coverage, restores the fade composite after a failed draw, and throttles repeat logging.
+- **Colour gate moved (#41)** — "Use Built-In Colors" now sits at the top of the Custom Colors section instead of two headings away in Display, where it made the twelve pickers it disables look broken. Custom colours now fall back to the same colour the built-in palette does for unlisted message types.
 - **Typing input overlay** — Show typed text with blinking `>` when chatbox is collapsed
 - **Command response display** — Commands like `!task`, `!kc` now show the actual response instead of raw command text
-- **Per-type custom colors** — Customizable color pickers for each message category when "Use Default Colors" is off
+- **Per-type custom colors** — Customizable color pickers for each message category when "Use Built-In Colors" is off
 - **Font picker** — Full font selection (family, size, bold, italic) via RuneLite's FontType config
 - **Respect chat tab filters** — Messages hidden by the game's Filtered/Off tab states are also hidden from Chat Fade
 - **Above-chatbox positioning** — When chatbox is open, overlay renders above the chatbox instead of overlapping it

@@ -313,27 +313,38 @@ public interface ChatFadeConfig extends Config
 		return true;
 	}
 
+	// ── Custom Colors ──────────────────────────────────────
+
+	@ConfigSection(
+		name = "Custom Colors",
+		description = "Per-type message colors (turn off 'Use Built-In Colors' to apply them)",
+		position = 15,
+		closedByDefault = true
+	)
+	String customColorsSection = "customColors";
+
+	/**
+	 * The switch that decides whether the pickers below are consulted at all.
+	 *
+	 * <p>It used to sit in the Display section, two headings away from the twelve colour
+	 * pickers it governs, which made the pickers look broken: changing one did nothing and
+	 * nothing on screen said why (#41). It lives here now, directly above them.
+	 *
+	 * <p>The keyName is deliberately unchanged — it is what the setting is stored under, so
+	 * renaming it would silently reset the choice for everyone who has already made one.
+	 */
 	@ConfigItem(
 		keyName = "useOriginalColors",
-		name = "Use Default Colors",
-		description = "Use built-in colors per message type. Turn off to customize colors below.",
-		position = 21,
-		section = displaySection
+		name = "Use Built-In Colors",
+		description = "On: every message type uses its built-in color and the pickers below are "
+			+ "ignored. Turn this off to use your own colors.",
+		position = 15,
+		section = customColorsSection
 	)
 	default boolean useOriginalColors()
 	{
 		return true;
 	}
-
-	// ── Custom Colors ──────────────────────────────────────
-
-	@ConfigSection(
-		name = "Custom Colors",
-		description = "Per-type message colors (only used when 'Use Default Colors' is off)",
-		position = 15,
-		closedByDefault = true
-	)
-	String customColorsSection = "customColors";
 
 	@ConfigItem(
 		keyName = "gameMessageColor",

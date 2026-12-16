@@ -218,4 +218,107 @@ public class ChatFadeConfigTest
 			throw new AssertionError(ex);
 		}
 	}
+
+	// ── The colour gate (issue #41) ─────────────────────────
+
+	/** @return the {@code @ConfigItem} stored under this key, or null if nothing uses it */
+	private static ConfigItem item(String keyName)
+	{
+		for (Method method : ChatFadeConfig.class.getDeclaredMethods())
+		{
+			ConfigItem item = method.getAnnotation(ConfigItem.class);
+			if (item != null && keyName.equals(item.keyName()))
+			{
+				return item;
+			}
+		}
+		return null;
+	}
+
+	@Test
+	public void theColourGateSitsWithThePickersItGoverns()
+	{
+		// #41 arrived as "GIM custom colour does nothing at all". It did nothing because this
+		// gate defaults on and used to live in Display, two headings from the twelve pickers
+		// it silently disables, so the pickers simply looked broken.
+		ConfigItem gate = item("useOriginalColors");
+		org.junit.Assert.assertNotNull("the colour gate must exist", gate);
+		assertEquals(ChatFadeConfig.customColorsSection, gate.section());
+
+		for (Method method : itemsBySection().get(ChatFadeConfig.customColorsSection))
+		{
+			ConfigItem picker = method.getAnnotation(ConfigItem.class);
+			if ("useOriginalColors".equals(picker.keyName()))
+			{
+				continue;
+			}
+
+			assertTrue("the gate must be listed above " + picker.keyName(),
+				gate.position() < picker.position());
+		}
+	}
+
+	@Test
+	public void everyCustomColourDefaultsToItsBuiltIn()
+	{
+		// This is what lets the gate stay a gate rather than being deleted: with the defaults
+		// identical, turning it off changes nothing for anyone who never picked a colour. If
+		// this ever fails, flipping the gate becomes a visible change on upgrade.
+		ChatFadeConfig defaults = new ChatFadeConfig() {};
+
+		for (ChatMessageType type : ChatMessageType.values())
+		{
+			assertEquals("custom default differs from the built-in colour for " + type,
+				ChatFadePlugin.getColorForType(type),
+				ChatFadePlugin.getCustomColorForType(defaults, type));
+		}
+	}
+
+	@Test
+	public void aPickedColourIsUsedOnceTheGateIsOff()
+	{
+		// The half of #41 that is a real question rather than a confusing panel: is the GIM
+		// mapping wired up at all? It is — both the chat and the broadcast variant.
+		final Color cyan = new Color(0, 255, 255);
+
+		ChatFadeConfig picked = new ChatFadeConfig()
+		{
+			@Override
+			public boolean useOriginalColors()
+			{
+				return false;
+			}
+
+			@Override
+			public Color gimChatColor()
+			{
+				return cyan;
+			}
+		};
+
+		assertEquals(cyan, ChatFadePlugin.colorForType(picked, ChatMessageType.CLAN_GIM_CHAT));
+		assertEquals(cyan, ChatFadePlugin.colorForType(picked, ChatMessageType.CLAN_GIM_MESSAGE));
+	}
+
+	@Test
+	public void thePickedColourIsIgnoredWhileTheGateIsOn()
+	{
+		ChatFadeConfig picked = new ChatFadeConfig()
+		{
+			@Override
+			public boolean useOriginalColors()
+			{
+				return true;
+			}
+
+			@Override
+			public Color gimChatColor()
+			{
+				return new Color(0, 255, 255);
+			}
+		};
+
+		assertEquals(ChatFadePlugin.getColorForType(ChatMessageType.CLAN_GIM_CHAT),
+			ChatFadePlugin.colorForType(picked, ChatMessageType.CLAN_GIM_CHAT));
+	}
 }

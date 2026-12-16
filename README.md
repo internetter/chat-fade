@@ -60,7 +60,6 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 | Show Chat Icons | Draw emoji, rank badges, crowns and ironman icons | On |
 | Show Channel Name | Prefix clan/friends chat with the channel in brackets | Off |
 | Preserve In-Game Colors | Keep the colours the game gave a message | On |
-| Use Default Colors | Distinct color per message type | On |
 | Only When Chatbox Collapsed | Only show overlay when chatbox is hidden | On |
 | Show Typing Input | Show typed text overlay when chatbox is collapsed | On |
 | Show PM Direction | Prefix private messages with From/To | On |
@@ -96,7 +95,7 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 
 **Message Allowlist** — The inverse of the Message Filter. Watched words, regular expressions and names mark messages you care about; *Watched Message Duration* holds those on screen longer than the rest, and *Only Show Matching* additionally hides everything that does not match. Matching and hiding are independent, so a watch list can be used purely to make certain messages linger. *Colour Watched Words* additionally paints the matched words themselves, overriding a colour the game chose so a watched word still stands out on a line the game coloured end to end — except where item highlighting has already coloured that text, which keeps its value tier. Affects this overlay only — the real chatbox still shows everything.
 
-**Custom Colors** — When "Use Default Colors" is off, per-type color pickers are available for: Game Messages, Notifications, Public Chat, Private Messages, Clan Chat, Friends Chat, Trade, Broadcast, Examine, and NPC Dialogue.
+**Custom Colors** — *Use Built-In Colors* sits at the top of this section and is on by default; while it is on, the pickers below it are ignored. Turn it off to set your own colour per type: Game Messages, Notifications, Public Chat, Private Messages, Clan Chat, GIM Chat, Guest Clan Chat, Friends Chat, Trade, Broadcast, Examine, and NPC Dialogue. Each picker starts at the built-in colour for that type, so turning the switch off changes nothing until you pick something.
 
 **Item Highlighting** — Loot drops are coloured by value using four configurable tiers, defaulting to 20k / 500k / 5m / 50m. Collection log items use their own colour.
 

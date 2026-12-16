@@ -100,6 +100,18 @@ public class ChatFadeOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		final Composite entryComposite = graphics.getComposite();
+		final Dimension drawn = plugin.faults().call("render", () -> draw(graphics), null);
+
+		// draw() puts this back itself on the way out, but a fault partway through can leave
+		// the overlay's fade composite installed on a Graphics2D the rest of the client goes
+		// on drawing with, tinting overlays that have nothing to do with us.
+		graphics.setComposite(entryComposite);
+		return drawn;
+	}
+
+	private Dimension draw(Graphics2D graphics)
+	{
 		boolean chatboxHidden = isChatboxAway();
 
 		if (config.onlyWhenHidden() && !chatboxHidden)

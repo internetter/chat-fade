@@ -190,6 +190,10 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	private boolean chatHidden = true;
 	private boolean chatHiddenPrevious = true;
 	private int lastClickedTab = 0;
+
+	/** Keeps a fault in one handler from taking the rest of the plugin down. */
+	private final FaultGuard faults = new FaultGuard();
+
 	private final IgnoreList ignoreList = new IgnoreList();
 	private final MessageFilter messageFilter = new MessageFilter();
 
@@ -222,7 +226,17 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		keyManager.unregisterKeyListener(this);
 		chatHidden = true;
 		lastClickedTab = 0;
+		faults.reset();
 		clientThread.invoke(this::resetFixedModeWidgets);
+	}
+
+	/**
+	 * Shared with the overlay, so a repeating render fault is throttled against the same
+	 * budget as the event handlers and is cleared by the same restart.
+	 */
+	FaultGuard faults()
+	{
+		return faults;
 	}
 
 	// ── KeyListener ─────────────────────────────────────────
@@ -250,6 +264,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 
 	@Subscribe(priority = -3)
 	public void onScriptCallbackEvent(ScriptCallbackEvent event)
+	{
+		faults.run("onScriptCallbackEvent", () -> handleScriptCallbackEvent(event));
+	}
+
+	private void handleScriptCallbackEvent(ScriptCallbackEvent event)
 	{
 		if (!"chatFilterCheck".equals(event.getEventName()))
 		{
@@ -370,6 +389,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	@Subscribe
 	public void onChatMessage(ChatMessage chatMessage)
 	{
+		faults.run("onChatMessage", () -> handleChatMessage(chatMessage));
+	}
+
+	private void handleChatMessage(ChatMessage chatMessage)
+	{
 		ChatMessageType type = chatMessage.getType();
 
 		if (!isMessageTypeEnabled(type))
@@ -452,9 +476,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			}
 		}
 
-		Color color = config.useOriginalColors()
-			? getColorForType(type)
-			: getCustomColorForType(type);
+		Color color = colorForType(type);
 
 		List<ColorSpan> colorSpans = buildSpans(rawForSpans, cleanedText, color);
 
@@ -1329,6 +1351,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
+		faults.run("onConfigChanged", () -> handleConfigChanged(event));
+	}
+
+	private void handleConfigChanged(ConfigChanged event)
+	{
 		if (!"chatfade".equals(event.getGroup()))
 		{
 			return;
@@ -1547,6 +1574,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
+		faults.run("onGameStateChanged", () -> handleGameStateChanged(event));
+	}
+
+	private void handleGameStateChanged(GameStateChanged event)
+	{
 		GameState state = event.getGameState();
 		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.LOGGING_IN)
 		{
@@ -1638,6 +1670,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 */
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event)
+	{
+		faults.run("onOverheadTextChanged", () -> handleOverheadTextChanged(event));
+	}
+
+	private void handleOverheadTextChanged(OverheadTextChanged event)
 	{
 		if (!messageFilter.isActive() || !config.filterOverheadText())
 		{
@@ -1855,6 +1892,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		faults.run("onGameTick", () -> handleGameTick(event));
+	}
+
+	private void handleGameTick(GameTick event)
+	{
 		reportOpenedInterfaces();
 
 		for (FadingMessage msg : messages)
@@ -1904,6 +1946,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 
 	@Subscribe
 	public void onBeforeRender(BeforeRender event)
+	{
+		faults.run("onBeforeRender", () -> handleBeforeRender(event));
+	}
+
+	private void handleBeforeRender(BeforeRender event)
 	{
 		if (!config.fixedModeHideChat() || client.isResized())
 		{
@@ -1960,6 +2007,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		faults.run("onMenuOptionClicked", () -> handleMenuOptionClicked(event));
+	}
+
+	private void handleMenuOptionClicked(MenuOptionClicked event)
 	{
 		if (!config.fixedModeHideChat() || client.isResized())
 		{
@@ -2218,6 +2270,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 */
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
+	{
+		faults.run("onWidgetLoaded", () -> handleWidgetLoaded(event));
+	}
+
+	private void handleWidgetLoaded(WidgetLoaded event)
 	{
 		if (log.isDebugEnabled())
 		{
@@ -2695,7 +2752,21 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 */
 	Color colorForType(ChatMessageType type)
 	{
-		return config.useOriginalColors() ? getColorForType(type) : getCustomColorForType(type);
+		return colorForType(config, type);
+	}
+
+	/**
+	 * Picks between the built-in palette and the player's own, by the Use Built-In Colors gate.
+	 *
+	 * <p>Every custom default is identical to the built-in colour for the same type, so the
+	 * gate is a no-op for anyone who has not touched a picker — which is what lets it stay a
+	 * gate instead of being removed outright. {@code ChatFadeConfigTest} holds that invariant.
+	 */
+	static Color colorForType(ChatFadeConfig config, ChatMessageType type)
+	{
+		return config.useOriginalColors()
+			? getColorForType(type)
+			: getCustomColorForType(config, type);
 	}
 
 	/**
@@ -2801,7 +2872,14 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		}
 	}
 
-	private Color getCustomColorForType(ChatMessageType type)
+	/**
+	 * The colour the player picked for a message type.
+	 *
+	 * <p>Takes the config rather than reading the field so the whole choice can be tested
+	 * against a stub config: #41 reported GIM colours doing nothing, and without this there
+	 * was no way to tell a broken mapping from a setting that was never consulted.
+	 */
+	static Color getCustomColorForType(ChatFadeConfig config, ChatMessageType type)
 	{
 		switch (type)
 		{
@@ -2862,8 +2940,12 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			case NPC_SAY:
 				return config.npcDialogueColor();
 
+			// Matches getColorForType's own fallback. These two switches list the same 33
+			// types but used to disagree here, so for anything unlisted — SNAPSHOTFEEDBACK
+			// and friends — flipping the gate silently recoloured it from white to the game
+			// message blue. Caught by everyCustomColourDefaultsToItsBuiltIn.
 			default:
-				return config.gameMessageColor();
+				return Color.WHITE;
 		}
 	}
 
