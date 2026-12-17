@@ -1207,4 +1207,17 @@ public interface ChatFadeConfig extends Config
 		return new Keybind(KeyEvent.VK_ESCAPE, 0);
 	}
 
+	@ConfigItem(
+		keyName = "shrinkViewportWithChatbox",
+		name = "Shrink View With Chatbox",
+		description = "Put the game view back to its normal height whenever the chatbox is "
+			+ "showing, so the chatbox sits below it instead of covering the bottom of it.",
+		position = 53,
+		section = fixedModeSection
+	)
+	default boolean shrinkViewportWithChatbox()
+	{
+		return false;
+	}
+
 }

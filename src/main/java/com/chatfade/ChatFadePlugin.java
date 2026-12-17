@@ -1980,20 +1980,25 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			changeWidgetXY(seedVaultWidget, 6);
 		}
 
-		// Always expand viewport in fixed mode when this feature is enabled
-		setViewSizeTo(DEFAULT_VIEW_HEIGHT, EXPANDED_VIEW_HEIGHT);
+		// Is the chatbox on screen? Either because it was toggled back, or because something
+		// borrowed the chat area and auto-expand put it there.
+		final boolean showChat = !chatHidden || isAnyAutoExpandWidgetVisible();
+
+		// The view is held expanded for as long as this feature is on, so bringing the chatbox
+		// back lays it over the bottom of the game scene rather than below it (#51). Shrinking
+		// instead gives the unmodified client's layout back while the chatbox is up.
+		if (viewportShouldShrink(config.shrinkViewportWithChatbox(), showChat))
+		{
+			setViewSizeTo(EXPANDED_VIEW_HEIGHT, DEFAULT_VIEW_HEIGHT);
+		}
+		else
+		{
+			setViewSizeTo(DEFAULT_VIEW_HEIGHT, EXPANDED_VIEW_HEIGHT);
+		}
 
 		final Widget chatboxFrame = client.getWidget(ComponentID.CHATBOX_FRAME);
 		if (chatboxFrame != null)
 		{
-			boolean showChat = !chatHidden;
-
-			// Auto-expand: if any dialog/search widget is visible, show the chatbox
-			if (!showChat)
-			{
-				showChat = isAnyAutoExpandWidgetVisible();
-			}
-
 			setWidgetsSizeTo(
 				showChat ? EXPANDED_VIEW_WIDGET_HEIGHT : DEFAULT_VIEW_WIDGET_HEIGHT,
 				showChat ? DEFAULT_VIEW_WIDGET_HEIGHT : EXPANDED_VIEW_WIDGET_HEIGHT);
@@ -2363,6 +2368,17 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 				changeWidgetHeight(originalHeight, newHeight, widget);
 			}
 		}
+	}
+
+	/**
+	 * Whether the game view goes back to its normal height while the chatbox is showing.
+	 *
+	 * <p>Off by default: the expanded view is the point of the feature for most people, and an
+	 * upgrade must not quietly rearrange their screen.
+	 */
+	static boolean viewportShouldShrink(boolean shrinkWithChatbox, boolean showChat)
+	{
+		return shrinkWithChatbox && showChat;
 	}
 
 	private void setViewSizeTo(int originalHeight, int newHeight)
