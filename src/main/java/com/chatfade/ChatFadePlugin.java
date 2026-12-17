@@ -186,6 +186,14 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	@Getter
 	private final CopyOnWriteArrayList<FadingMessage> messages = new CopyOnWriteArrayList<>();
 
+	/**
+	 * Private messages, when Separate Private Messages is on. Kept apart from
+	 * {@link #messages} rather than flagged inside it: the section has its own size limit and
+	 * may hold its messages indefinitely, and neither should cost the main feed a line.
+	 */
+	@Getter
+	private final CopyOnWriteArrayList<FadingMessage> privateMessages = new CopyOnWriteArrayList<>();
+
 	@Getter
 	private boolean chatHidden = true;
 	private boolean chatHiddenPrevious = true;
@@ -221,6 +229,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	{
 		overlayManager.remove(overlay);
 		messages.clear();
+		privateMessages.clear();
 		chatIcons.clear();
 		spriteManager.removeSpriteOverrides(FixedHideChatSprites.values());
 		keyManager.unregisterKeyListener(this);
@@ -329,7 +338,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			return;
 		}
 
-		for (FadingMessage msg : messages)
+		for (FadingMessage msg : allMessages())
 		{
 			if (msg.getMessageId() != messageId)
 			{
@@ -384,6 +393,70 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		// A collapsed line is reported blocked once per duplicate by the Chat Filter plugin's
 		// own collapsing, which would delete the very line those duplicates were folded into.
 		messages.removeIf(m -> m.getMessageId() == blockedId && m.getCount() <= 1);
+		privateMessages.removeIf(m -> m.getMessageId() == blockedId && m.getCount() <= 1);
+	}
+
+	/** Both feeds, for the passes that have to reach a message wherever it is shown. */
+	private Iterable<FadingMessage> allMessages()
+	{
+		return com.google.common.collect.Iterables.concat(messages, privateMessages);
+	}
+
+	/** Whether a message type is a private message, in either direction. */
+	static boolean isPrivateMessage(ChatMessageType type)
+	{
+		switch (type)
+		{
+			case PRIVATECHAT:
+			case MODPRIVATECHAT:
+			case PRIVATECHATOUT:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	/** Whether this message belongs in the private section rather than the main feed. */
+	static boolean routesToPrivateSection(ChatMessageType type, boolean splitPrivateMessages)
+	{
+		return splitPrivateMessages && isPrivateMessage(type);
+	}
+
+	/**
+	 * Adds a message to the private section, pushing out the oldest once it is over the limit.
+	 *
+	 * <p>A limit of 0 means the section shows nothing, so the message is not kept at all.
+	 */
+	static void addToPrivateSection(List<FadingMessage> section, FadingMessage message, int limit)
+	{
+		if (limit > 0)
+		{
+			section.add(message);
+		}
+		trimToLimit(section, limit);
+	}
+
+	/** Drops the oldest entries until no more than {@code limit} remain. */
+	static void trimToLimit(List<FadingMessage> list, int limit)
+	{
+		while (list.size() > Math.max(0, limit))
+		{
+			list.remove(0);
+		}
+	}
+
+	/**
+	 * Whether a menu click is the Chat History plugin's "Clear history" on a tab that holds
+	 * private messages: the Private tab itself, or All, which clears every tab.
+	 *
+	 * <p>The option text is matched by its ending because the plugin prefixes it with the
+	 * coloured tab name, e.g. {@code <col=ffff00>Private:</col> Clear history}.
+	 */
+	static boolean clearsPrivateHistory(String option, int tabWidgetId)
+	{
+		return option != null && option.endsWith("Clear history")
+			&& (tabWidgetId == InterfaceID.Chatbox.CHAT_PRIVATE
+				|| tabWidgetId == InterfaceID.Chatbox.CHAT_ALL);
 	}
 
 	@Subscribe
@@ -492,10 +565,15 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		// Store MessageNode so we can detect async updates (e.g. emoji plugin replacing text with <img=X> tags)
 		MessageNode messageNode = chatMessage.getMessageNode();
 
+		// With Separate Private Messages on, a PM goes only to its own section and never to
+		// the main feed, so it can't show up twice or take a line from other chat.
+		final boolean toPrivateSection = routesToPrivateSection(type, config.splitPrivateMessages());
+		final List<FadingMessage> feed = toPrivateSection ? privateMessages : messages;
+
 		String collapseSender = (sender == null || sender.isEmpty()) ? null : sender;
 		if (shouldCollapse(type))
 		{
-			FadingMessage target = collapseTarget(messages, cleanedText, collapseSender, type,
+			FadingMessage target = collapseTarget(feed, cleanedText, collapseSender, type,
 				displayMsFor(false, 0, exceptionSecondsFor(config, type), config.displayDuration())
 					+ config.fadeDuration() * 1000L,
 				displayMsFor(true, config.watchedDuration(),
@@ -517,7 +595,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 				}
 				// A repeat is the newest thing that happened, so the line moves to where the
 				// newest message belongs rather than staying in the slot its first copy took.
-				moveToNewest(messages, target);
+				moveToNewest(feed, target);
 				return;
 			}
 		}
@@ -541,6 +619,12 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			.spanSource(rawForSpans)
 			.channelName(config.showChannelName() ? channelName(chatMessage.getSender()) : null)
 			.build();
+
+		if (toPrivateSection)
+		{
+			addToPrivateSection(privateMessages, fadingMessage, config.privateMessageLimit());
+			return;
+		}
 
 		messages.add(fadingMessage);
 
@@ -1373,6 +1457,16 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		{
 			applyOverlayLayer();
 		}
+		else if ("splitPrivateMessages".equals(event.getKey()) && !config.splitPrivateMessages())
+		{
+			// Nothing reads the section once it is off, and a held message would otherwise
+			// reappear, stale, the next time it is turned on.
+			privateMessages.clear();
+		}
+		else if ("privateMessageLimit".equals(event.getKey()))
+		{
+			trimToLimit(privateMessages, config.privateMessageLimit());
+		}
 	}
 
 	/**
@@ -1938,7 +2032,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	{
 		reportOpenedInterfaces();
 
-		for (FadingMessage msg : messages)
+		for (FadingMessage msg : allMessages())
 		{
 			retryPendingIcons(msg);
 
@@ -2057,6 +2151,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 
 	private void handleMenuOptionClicked(MenuOptionClicked event)
 	{
+		if (clearsPrivateHistory(event.getMenuOption(), event.getParam1()))
+		{
+			clearPrivateHistory(event.getParam1() == InterfaceID.Chatbox.CHAT_ALL);
+		}
+
 		if (!config.fixedModeHideChat() || client.isResized())
 		{
 			return;
@@ -2075,6 +2174,24 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		{
 			chatHidden = false;
 			lastClickedTab = newTab;
+		}
+	}
+
+	/**
+	 * Mirrors the chatbox's "Clear history" in the overlay. Private messages go from both
+	 * feeds, so it works whether or not they have their own section; clearing All takes the
+	 * rest of the feed with it, as it does in the chatbox.
+	 */
+	void clearPrivateHistory(boolean everything)
+	{
+		privateMessages.clear();
+		if (everything)
+		{
+			messages.clear();
+		}
+		else
+		{
+			messages.removeIf(m -> isPrivateMessage(m.getType()));
 		}
 	}
 
@@ -2520,6 +2637,19 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 			if (now - msg.getTimestamp() > displayMsFor(msg) + fadeMs)
 			{
 				messages.remove(msg);
+			}
+		}
+
+		if (config.keepPrivateMessages())
+		{
+			return;
+		}
+
+		for (FadingMessage msg : privateMessages)
+		{
+			if (now - msg.getTimestamp() > displayMsFor(msg) + fadeMs)
+			{
+				privateMessages.remove(msg);
 			}
 		}
 	}

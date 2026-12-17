@@ -823,6 +823,69 @@ public interface ChatFadeConfig extends Config
 	// ── Message Filter ──────────────────────────────────────
 
 	@ConfigSection(
+		name = "Private Messages",
+		description = "Give private messages their own section of the overlay, so they can stand "
+			+ "in for the game's split private chat",
+		position = 32,
+		closedByDefault = true
+	)
+	String privateMessagesSection = "privateMessages";
+
+	@ConfigItem(
+		keyName = "splitPrivateMessages",
+		name = "Separate Private Messages",
+		description = "Show private messages in their own section instead of mixed in with "
+			+ "other chat. Turn off the game's 'Split friends private chat' setting to have "
+			+ "this section take its place.",
+		position = 0,
+		section = privateMessagesSection
+	)
+	default boolean splitPrivateMessages()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "privateMessageLimit",
+		name = "Max Private Messages",
+		description = "How many private messages the section shows at once. A new message "
+			+ "pushes out the oldest. 0 hides private messages altogether.",
+		position = 1,
+		section = privateMessagesSection
+	)
+	@Range(min = 0, max = 8)
+	default int privateMessageLimit()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
+		keyName = "keepPrivateMessages",
+		name = "Keep Until Cleared",
+		description = "Private messages stay on screen until a newer one pushes them out or "
+			+ "you use 'Clear history' on the Private or All chat tab. Off, they fade like "
+			+ "everything else.",
+		position = 2,
+		section = privateMessagesSection
+	)
+	default boolean keepPrivateMessages()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "privateMessagePosition",
+		name = "Section Position",
+		description = "Whether private messages sit above or below the other messages",
+		position = 3,
+		section = privateMessagesSection
+	)
+	default PrivateMessagePosition privateMessagePosition()
+	{
+		return PrivateMessagePosition.ABOVE;
+	}
+
+	@ConfigSection(
 		name = "Message Filter",
 		description = "Built-in word, pattern and name filtering — does not need the Chat Filter plugin",
 		position = 35,

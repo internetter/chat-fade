@@ -12,7 +12,9 @@ import java.awt.image.BufferedImage;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.VarClientID;
@@ -132,11 +134,14 @@ public class ChatFadeOverlay extends Overlay
 
 		String typedText = getTypedText(chatboxHidden);
 		List<FadingMessage> messages = plugin.getMessages();
+		List<FadingMessage> privateMessages = config.splitPrivateMessages()
+			? plugin.getPrivateMessages()
+			: Collections.emptyList();
 
 		// Your own name is a standing marker, not a reaction to typing, so it keeps the
 		// overlay alive on its own — the chatbox shows your name whether or not you are
 		// saying anything, and this option exists to mirror that (#45).
-		if (messages.isEmpty() && typedText == null && !chatInputEnabled()
+		if (messages.isEmpty() && privateMessages.isEmpty() && typedText == null && !chatInputEnabled()
 			&& !config.showOwnName())
 		{
 			return null;
@@ -186,6 +191,18 @@ public class ChatFadeOverlay extends Overlay
 			totalLines += lines.size();
 		}
 
+		// The private section is already capped by message count when messages arrive, so
+		// every one of them is laid out; it does not compete with the feed for line budget.
+		List<FadingMessage> pmVisible = new ArrayList<>();
+		List<List<List<ColorSpan>>> pmLayouts = new ArrayList<>();
+		for (FadingMessage msg : privateMessages)
+		{
+			List<List<ColorSpan>> lines = layout(msg, fm, maxWidth, indent);
+			pmVisible.add(msg);
+			pmLayouts.add(lines);
+			totalLines += lines.size();
+		}
+
 		// Reversing after selection rather than during it keeps the flag purely cosmetic: the
 		// same messages are kept either way, they are just stacked the other direction.
 		boolean newestFirst = config.newestFirst();
@@ -193,7 +210,20 @@ public class ChatFadeOverlay extends Overlay
 		{
 			Collections.reverse(visible);
 			Collections.reverse(layouts);
+			Collections.reverse(pmVisible);
+			Collections.reverse(pmLayouts);
 		}
+
+		boolean pmAbove = config.privateMessagePosition() == PrivateMessagePosition.ABOVE;
+		// Matched by identity: FadingMessage is a Lombok @Data class, so two messages that
+		// happen to read the same would otherwise be confused for one another.
+		Set<FadingMessage> pinned = Collections.newSetFromMap(new IdentityHashMap<>());
+		if (config.keepPrivateMessages())
+		{
+			pinned.addAll(pmVisible);
+		}
+		visible = stackSections(visible, pmVisible, pmAbove);
+		layouts = stackSections(layouts, pmLayouts, pmAbove);
 
 		boolean showTyping = config.showTypingInput() && hasTypingLine;
 
@@ -246,7 +276,7 @@ public class ChatFadeOverlay extends Overlay
 			List<List<ColorSpan>> lines = layouts.get(m);
 			long elapsed = now - msg.getTimestamp();
 			// Read per message: a watched one may hold at full opacity far longer.
-			long displayMs = plugin.displayMsFor(msg);
+			long displayMs = pinned.contains(msg) ? Long.MAX_VALUE : plugin.displayMsFor(msg);
 
 			float alpha;
 			if (elapsed < displayMs)
@@ -367,6 +397,19 @@ public class ChatFadeOverlay extends Overlay
 		}
 
 		return new Dimension(width, blockHeight + pmPush);
+	}
+
+	/**
+	 * Puts the private section and the main feed together in drawing order, top to bottom.
+	 *
+	 * @param pmAbove whether the private section goes above the feed rather than below it
+	 */
+	static <T> List<T> stackSections(List<T> feed, List<T> privateSection, boolean pmAbove)
+	{
+		List<T> stacked = new ArrayList<>(feed.size() + privateSection.size());
+		stacked.addAll(pmAbove ? privateSection : feed);
+		stacked.addAll(pmAbove ? feed : privateSection);
+		return stacked;
 	}
 
 	/**

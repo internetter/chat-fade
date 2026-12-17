@@ -23,6 +23,7 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 - **Channel names** — optionally prefix clan and friends chat with the channel, e.g. `[Valence] Bob: hi`
 - **Loot value tiers** — clan drop broadcasts and your own "Valuable drop" notifications colour the item and value by GE value, like the Ground Items plugin
 - **Collection log highlighting** — clan collection log broadcasts colour the item name
+- **Separate private messages** — optionally give PMs their own section above or below the rest of the feed, holding up to 8 at once until a newer one pushes the oldest out or you clear them, so the overlay can stand in for the game's split private chat. They no longer appear in the main feed while the section is on, and "Clear history" on the Private or All tab empties it
 - **PM direction** — private messages are prefixed `From`/`To` so incoming and outgoing are distinguishable
 - **In-game colour preservation** — messages keep the colours the game gave them, including the older `@name@` palette syntax
 - **Chat Filter integration** — messages the Chat Filter plugin blocks or censors are blocked or censored here too
@@ -63,6 +64,10 @@ A RuneLite plugin that displays chat messages as floating, fading text above the
 | Only When Chatbox Collapsed | Only show overlay when chatbox is hidden | On |
 | Show Typing Input | Show typed text overlay when chatbox is collapsed | On |
 | Show PM Direction | Prefix private messages with From/To | On |
+| Separate Private Messages | Show PMs in their own section instead of the main feed | Off |
+| Max Private Messages | PMs shown in the section at once (0–8); a new one pushes out the oldest | 5 |
+| Keep Until Cleared | PMs in the section stay until pushed out or cleared with Clear history | On |
+| Section Position | Private section above or below the other messages | Above |
 | Respect Chat Filter Plugin | Hide messages the Chat Filter plugin removed | On |
 | Ignored Messages | Comma-separated text fragments to hide | — |
 | Ignored Regex | One regular expression per line to hide | — |
