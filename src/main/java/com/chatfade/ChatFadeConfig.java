@@ -51,6 +51,182 @@ public interface ChatFadeConfig extends Config
 		return 2;
 	}
 
+	// ── Timer Exceptions ───────────────────────
+
+	@ConfigSection(
+		name = "Timer Exceptions",
+		description = "Make individual message types last longer or shorter than Display "
+			+ "Duration. Anything left at 0 uses Display Duration as usual.",
+		position = 5,
+		closedByDefault = true
+	)
+	String timerExceptionsSection = "timerExceptions";
+
+	@ConfigItem(
+		keyName = "gameMessagesTimer",
+		name = "Game Messages",
+		description = "How long game Messages stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 1,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int gameMessagesTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "publicChatTimer",
+		name = "Public Chat",
+		description = "How long public Chat stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 2,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int publicChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "privateChatTimer",
+		name = "Private Messages",
+		description = "How long private Messages stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 3,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int privateChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "clanChatTimer",
+		name = "Clan Chat",
+		description = "How long clan Chat stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 4,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int clanChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "gimChatTimer",
+		name = "GIM Chat",
+		description = "How long gIM Chat stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 5,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int gimChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "guestChatTimer",
+		name = "Guest Clan Chat",
+		description = "How long guest Clan Chat stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 6,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int guestChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "friendsChatTimer",
+		name = "Friends Chat",
+		description = "How long friends Chat stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 7,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int friendsChatTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "tradeTimer",
+		name = "Trade Messages",
+		description = "How long trade Messages stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 8,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int tradeTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "examineTimer",
+		name = "Examine Messages",
+		description = "How long examine Messages stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 9,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int examineTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "broadcastTimer",
+		name = "Broadcast Messages",
+		description = "How long broadcast Messages stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 10,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int broadcastTimer()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "npcDialogueTimer",
+		name = "NPC Dialogue",
+		description = "How long nPC Dialogue stay at full opacity, instead of Display "
+			+ "Duration. Leave at 0 to use Display Duration.",
+		position = 11,
+		section = timerExceptionsSection
+	)
+	@Units(Units.SECONDS)
+	@Range(min = 0, max = 600)
+	default int npcDialogueTimer()
+	{
+		return 0;
+	}
+
 	// ── Display ─────────────────────────────────────────────
 
 	@ConfigSection(

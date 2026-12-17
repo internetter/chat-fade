@@ -496,8 +496,10 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		if (shouldCollapse(type))
 		{
 			FadingMessage target = collapseTarget(messages, cleanedText, collapseSender, type,
-				displayMsFor(false, 0, config.displayDuration()) + config.fadeDuration() * 1000L,
-				displayMsFor(true, config.watchedDuration(), config.displayDuration())
+				displayMsFor(false, 0, exceptionSecondsFor(config, type), config.displayDuration())
+					+ config.fadeDuration() * 1000L,
+				displayMsFor(true, config.watchedDuration(),
+					exceptionSecondsFor(config, type), config.displayDuration())
 					+ config.fadeDuration() * 1000L,
 				System.currentTimeMillis());
 			if (target != null)
@@ -1401,14 +1403,51 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	 */
 	static long displayMsFor(boolean watched, int watchedSeconds, int defaultSeconds)
 	{
-		int seconds = (watched && watchedSeconds > 0) ? watchedSeconds : defaultSeconds;
+		return displayMsFor(watched, watchedSeconds, 0, defaultSeconds);
+	}
+
+	/**
+	 * How long a message holds at full opacity, in milliseconds.
+	 *
+	 * <p>Three settings can claim a message, so the order is most specific first: the watch
+	 * list picked out this one message by a word in it, a timer exception covers its whole
+	 * category, and Display Duration covers everything (#52). Zero means "not set" at both of
+	 * the first two tiers, which is how Watched Message Duration has always worked.
+	 *
+	 * @param exceptionSeconds the category's timer exception, or 0 to fall through
+	 */
+	static long displayMsFor(boolean watched, int watchedSeconds, int exceptionSeconds,
+		int defaultSeconds)
+	{
+		final int seconds;
+
+		if (watched && watchedSeconds > 0)
+		{
+			seconds = watchedSeconds;
+		}
+		else if (exceptionSeconds > 0)
+		{
+			seconds = exceptionSeconds;
+		}
+		else
+		{
+			seconds = defaultSeconds;
+		}
+
 		return seconds * 1000L;
+	}
+
+	/** The timer exception for a message's category, or 0 when none is set. */
+	static int exceptionSecondsFor(ChatFadeConfig config, ChatMessageType type)
+	{
+		return MessageCategory.of(type).timerSeconds(config);
 	}
 
 	/** The display duration this message has earned, in milliseconds. */
 	long displayMsFor(FadingMessage message)
 	{
-		return displayMsFor(message.isWatched(), config.watchedDuration(), config.displayDuration());
+		return displayMsFor(message.isWatched(), config.watchedDuration(),
+			exceptionSecondsFor(config, message.getType()), config.displayDuration());
 	}
 
 	/**

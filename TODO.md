@@ -1,6 +1,7 @@
 # Chat Fade - TODO
 
 ## Completed
+- **Timer exceptions (#52)** — Per-type display durations in a Timer Exceptions section, each defaulting to 0 so Display Duration still covers everything until a type is made an exception. Precedence is watched > exception > global. Keyed off a new `MessageCategory` enum rather than a third hand-written switch over `ChatMessageType`.
 - **Shrink view with chatbox (#51)** — Optional: in fixed mode the game view goes back to its normal height while the chatbox is showing, instead of staying expanded with the chatbox over the bottom of it. Off by default.
 - **Fault guards (#40)** — Event handlers and the overlay's drawing run behind a guard that logs and carries on. Hardening, not a fix: RuneLite already isolates both paths, so this only adds `Error` coverage, restores the fade composite after a failed draw, and throttles repeat logging.
 - **Colour gate moved (#41)** — "Use Built-In Colors" now sits at the top of the Custom Colors section instead of two headings away in Display, where it made the twelve pickers it disables look broken. Custom colours now fall back to the same colour the built-in palette does for unlisted message types.
