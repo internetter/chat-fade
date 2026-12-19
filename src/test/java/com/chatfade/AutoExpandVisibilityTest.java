@@ -1,6 +1,10 @@
 package com.chatfade;
 
+import java.lang.reflect.Proxy;
+import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.vars.InputType;
+import net.runelite.api.widgets.Widget;
 import org.junit.Test;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -17,11 +21,71 @@ import static org.junit.Assert.assertTrue;
  * conversation inherited an already-reopened chatbox and read as visible. Only the first
  * interaction failed: searching a shelf, or clicking Buy at the Grand Exchange.
  *
- * <p>Everything below is phrased in each widget's own hidden flag, which is the only thing this
- * decision may depend on.
+ * <p>The overlay, unlike auto-expand, must stop hiding when a parent hides the dialogue.
  */
 public class AutoExpandVisibilityTest
 {
+	private boolean hiddenByParent;
+
+	@Test
+	public void dismissingNpcDialogueRestoresTheOverlayEvenIfTheWidgetsRemain()
+	{
+		Widget dialogue = widget(widget());
+		Client client = clientWithWidget(InterfaceID.CHAT_LEFT, 0, dialogue);
+		assertFalse("visible dialogue hides the overlay",
+			ChatFadePlugin.findAutoExpandMatch(client, false).isEmpty());
+
+		// Only the parent hides; the dialogue text's own hidden flag stays clear.
+		hiddenByParent = true;
+		assertTrue("hidden dialogue must release the overlay",
+			ChatFadePlugin.findAutoExpandMatch(client, false).isEmpty());
+		assertFalse("fixed mode must still detect dialogue behind the hidden frame",
+			ChatFadePlugin.findAutoExpandMatch(client, true).isEmpty());
+	}
+
+	@Test
+	public void hiddenFairyRingSearchTextDoesNotSuppressTheOverlay()
+	{
+		Widget search = widget(widget());
+		Client client = clientWithWidget(InterfaceID.CHATBOX, 38, search);
+		assertFalse(ChatFadePlugin.findAutoExpandMatch(client, false).isEmpty());
+
+		hiddenByParent = true;
+		assertTrue(ChatFadePlugin.findAutoExpandMatch(client, false).isEmpty());
+		assertFalse(ChatFadePlugin.findAutoExpandMatch(client, true).isEmpty());
+	}
+
+	private static Client clientWithWidget(int group, int child, Widget widget)
+	{
+		return (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[]{Client.class},
+			(proxy, method, args) ->
+			{
+				switch (method.getName())
+				{
+					case "getVarcIntValue": return InputType.NONE.getType();
+					case "getWidget": return args[0].equals(group) && args[1].equals(child) ? widget : null;
+					default: throw new AssertionError(method);
+				}
+			});
+	}
+
+	private Widget widget(Widget... children)
+	{
+		return (Widget) Proxy.newProxyInstance(Widget.class.getClassLoader(), new Class<?>[]{Widget.class},
+			(proxy, method, args) ->
+			{
+				switch (method.getName())
+				{
+					case "isSelfHidden": return false;
+					case "isHidden": return hiddenByParent;
+					case "getStaticChildren":
+					case "getDynamicChildren": return children;
+					case "getText": return "fairy ring";
+					default: throw new AssertionError(method);
+				}
+			});
+	}
+
 	private static boolean open(boolean selfHidden, boolean... children)
 	{
 		return ChatFadePlugin.countsAsOpen(selfHidden, children);
