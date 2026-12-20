@@ -1,6 +1,7 @@
 # Chat Fade - TODO
 
 ## Completed
+- **Hide During Dialogue no longer sticks (#55, #40)** — The overlay's hide gate now checks parent visibility, so a dismissed dialogue whose widgets stay loaded stops counting as open. Fixed Mode's auto-expand keeps the self-hidden test it needs, which is what the two consumers were conflating. The long-standing "plugin stops working" reports were this: recomputing the gate every frame still returns the same wrong answer while the widget persists, so toggling the plugin never cleared it and nothing appeared in the client log.
 - **Timer exceptions (#52)** — Per-type display durations in a Timer Exceptions section, each defaulting to 0 so Display Duration still covers everything until a type is made an exception. Precedence is watched > exception > global. Keyed off a new `MessageCategory` enum rather than a third hand-written switch over `ChatMessageType`.
 - **Shrink view with chatbox (#51)** — Optional: in fixed mode the game view goes back to its normal height while the chatbox is showing, instead of staying expanded with the chatbox over the bottom of it. Off by default.
 - **Fault guards (#40)** — Event handlers and the overlay's drawing run behind a guard that logs and carries on. Hardening, not a fix: RuneLite already isolates both paths, so this only adds `Error` coverage, restores the fade composite after a failed draw, and throttles repeat logging.
