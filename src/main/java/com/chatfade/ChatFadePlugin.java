@@ -2079,11 +2079,11 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	}
 
 	/**
-	 * Whether something is currently using the chat area: NPC or quest dialogue, a "how many?"
-	 * prompt, the fairy ring or spellbook search.
-	 *
-	 * <p>Fixed Mode asks this to decide when to put the chatbox back; the overlay asks it to
-	 * decide when to get out of the way. Same question either way, so it is answered once.
+     * Whether something is visibly using the chat area: NPC or quest dialogue, a "how many?"
+     * prompt, the fairy ring or spellbook search.
+     *
+     * <p>Unlike Fixed Mode's auto-expand,the overlay must account for parent
+     * visibility so dismissed dialogue widgets do not keep it hidden.
 	 */
 	boolean isChatDialogOpen()
 	{
@@ -2094,7 +2094,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		// the one that does not it costs the player both: the Grand Exchange's search sets an
 		// input mode, but its interface keeps the chatbox from coming back, so the overlay
 		// would vanish for a chatbox that never arrives.
-		return !findAutoExpandMatch(false).isEmpty();
+		return !findAutoExpandMatch(client, false).isEmpty();
 	}
 
 	/** The entry that last satisfied the check, so a change in it can be logged. */
@@ -2102,7 +2102,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 
 	private boolean isAnyAutoExpandWidgetVisible()
 	{
-		String match = findAutoExpandMatch(true);
+		String match = findAutoExpandMatch(client, true);
 
 		if (log.isDebugEnabled() && !match.equals(lastAutoExpandMatch))
 		{
@@ -2115,21 +2115,25 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	}
 
 	/**
-	 * @param includeInputPrompts whether a chat-area input prompt counts, which Fixed Mode's
-	 *     auto-expand wants and the overlay's hide gate does not — see {@link #isChatDialogOpen}
+	 * @param client the RuneLite client to query
+	 * @param forAutoExpand whether to include input prompts and detect dialogue inside a
+	 *     hidden chatbox for Fixed Mode. The overlay only counts visible widgets.
 	 * @return a label for the entry that counts as open, or "" when none does
 	 */
-	private String findAutoExpandMatch(boolean includeInputPrompts)
+	static String findAutoExpandMatch(Client client, boolean forAutoExpand)
 	{
 		// The client's own answer to "is the chat area taking input?", and the only test here
 		// that cannot go circular: it reads a variable the game sets, not a widget whose
 		// visibility Fixed Mode is itself responsible for. Covers the cases that have no
 		// stable component to point at — the Grand Exchange's item search, bank search, the
 		// "enter amount" prompts — as well as the chatbox panels RuneLite plugins open.
-		final int inputMode = client.getVarcIntValue(VarClientID.MESLAYERMODE);
-		if (includeInputPrompts && isInputPrompt(inputMode))
+		if (forAutoExpand)
 		{
-			return "input-prompt:" + inputMode;
+			final int inputMode = client.getVarcIntValue(VarClientID.MESLAYERMODE);
+			if (isInputPrompt(inputMode))
+			{
+				return "input-prompt:" + inputMode;
+			}
 		}
 
 		// Check fairy ring search specifically
@@ -2137,7 +2141,8 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 		if (fairyRingSearch != null)
 		{
 			Widget[] children = fairyRingSearch.getDynamicChildren();
-			if (children != null && children.length > 0 && children[0] != null)
+			if (children != null && children.length > 0 && children[0] != null
+				&& (forAutoExpand || !children[0].isHidden()))
 			{
 				String text = children[0].getText();
 				if (text != null && text.contains("fairy"))
@@ -2161,7 +2166,7 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 				? staticChildren
 				: widget.getNestedChildren();
 
-			boolean open = needsParentAwareTest(entry.getKey())
+			boolean open = !forAutoExpand || needsParentAwareTest(entry.getKey())
 				? isVisibleIncludingParents(widget, children)
 				: countsAsOpen(widget.isSelfHidden(), selfHiddenFlags(children));
 
@@ -2216,7 +2221,8 @@ public class ChatFadePlugin extends Plugin implements KeyListener
 	}
 
 	/**
-	 * The original visibility test, still used for the chatbox's own components.
+	 * The overlay always checks parent visibility. Fixed Mode does so only for the
+	 * chatbox's own components.
 	 *
 	 * <p>It consults the parent chain, so while the chatbox frame is hidden these never match.
 	 * That is exactly the behaviour this plugin shipped with, deliberately restored rather than
